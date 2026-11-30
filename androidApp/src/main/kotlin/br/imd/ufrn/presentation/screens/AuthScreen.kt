@@ -42,7 +42,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.imd.ufrn.R
-import br.imd.ufrn.presentation.theme.CapitularLavender
 import br.imd.ufrn.presentation.theme.CapitularTheme
 import br.imd.ufrn.auth.AuthFormState
 import br.imd.ufrn.auth.AuthMode
@@ -218,7 +217,7 @@ private fun BrandHeader() {
         Surface(
             modifier = Modifier.size(72.dp),
             shape = CircleShape,
-            color = CapitularLavender,
+            color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Image(
                 painter = painterResource(R.drawable.capitular_logo),
