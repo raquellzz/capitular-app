@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,13 +25,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import br.imd.ufrn.presentation.theme.CapitularTheme
+import br.imd.ufrn.domain.ranking.Ranking
+import br.imd.ufrn.presentation.EstadoDaTela
 import br.imd.ufrn.presentation.components.RankingItem
-import br.imd.ufrn.presentation.model.Ranking
+import br.imd.ufrn.presentation.theme.CapitularTheme
 
 @Composable
 fun RankingScreen(
-    rankings: List<Ranking>,
+    estado: EstadoDaTela<List<Ranking>>,
+    onTentarDeNovo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -38,89 +42,167 @@ fun RankingScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
     ) {
-        if (rankings.isEmpty()) {
-            Column(
-                modifier = Modifier.align(Alignment.Center).padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = "Nenhum ranking disponível",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+        when (estado) {
+            EstadoDaTela.Carregando ->
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
                 )
+
+            EstadoDaTela.Vazio ->
+                MensagemCentral(
+                    titulo = "Nenhum ranking disponível",
+                    mensagem = "As pontuações aparecerão quando o grupo registrar leituras.",
+                    modifier = Modifier.align(Alignment.Center),
+                )
+
+            is EstadoDaTela.Sucesso ->
+                ConteudoDoRanking(
+                    rankings = estado.dados,
+                    desatualizado = estado.desatualizado,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+
+            is EstadoDaTela.Erro ->
+                Column(
+                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    MensagemCentral(
+                        titulo = "Não foi possível carregar o ranking",
+                        mensagem = estado.mensagem,
+                    )
+                    Button(onClick = onTentarDeNovo) {
+                        Text("Tentar de novo")
+                    }
+                }
+        }
+    }
+}
+
+@Composable
+fun RankingScreen(
+    rankings: List<br.imd.ufrn.presentation.model.Ranking>,
+    modifier: Modifier = Modifier,
+) {
+    val itens =
+        rankings.map {
+            Ranking(
+                posicao = it.position,
+                nome = it.name,
+                usuario = it.name,
+                paginasLidas = it.totalPages,
+                checkIns = 0,
+                sequenciaAtual = 0,
+                avatarUrl = it.avatarUrl,
+            )
+        }
+    RankingScreen(
+        estado = if (itens.isEmpty()) EstadoDaTela.Vazio else EstadoDaTela.Sucesso(itens),
+        onTentarDeNovo = {},
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ConteudoDoRanking(
+    rankings: List<Ranking>,
+    desatualizado: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.widthIn(max = 720.dp).fillMaxWidth(),
+        contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "As pontuações aparecerão aqui assim que os membros começarem a registrar leituras.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "PLACAR DA SEMANA",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
                 )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+                Text(
+                    text = "Ranking de leitores",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (desatualizado) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
                         Text(
-                            text = "PLACAR DA SEMANA",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp,
-                        )
-                        Text(
-                            text = "Ranking de leitores",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.semantics { heading() },
+                            text = "Sem conexão. Exibindo o último ranking salvo.",
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
-                items(rankings) { ranking ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 1.dp,
-                    ) {
-                        Box(modifier = Modifier.padding(16.dp)) {
-                            RankingItem(
-                                position = "${ranking.position}º",
-                                name = ranking.name,
-                                scorePages = "${ranking.totalPages} pág.",
-                                avatarUrl = ranking.avatarUrl,
-                            )
-                        }
-                    }
+            }
+        }
+        items(rankings) { ranking ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 1.dp,
+            ) {
+                Box(modifier = Modifier.padding(16.dp)) {
+                    RankingItem(
+                        position = "${ranking.posicao}º",
+                        name = ranking.nome,
+                        scorePages = "${ranking.paginasLidas} pág.",
+                        avatarUrl = ranking.avatarUrl,
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun RankingScreenEmptyPreview() {
-    CapitularTheme {
-        RankingScreen(rankings = emptyList())
+private fun MensagemCentral(
+    titulo: String,
+    mensagem: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = mensagem,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun RankingScreenFilledPreview() {
-    val sampleRankings =
-        listOf(
-            Ranking(position = 1, name = "Bia Nunes", totalPages = 340),
-            Ranking(position = 2, name = "Ana Lima", totalPages = 285),
-            Ranking(position = 3, name = "Ravi Melo", totalPages = 210),
-            Ranking(position = 4, name = "Lia Costa", totalPages = 155),
-        )
-
     CapitularTheme {
-        RankingScreen(rankings = sampleRankings)
+        RankingScreen(
+            estado =
+                EstadoDaTela.Sucesso(
+                    listOf(
+                        Ranking(1, "Bia Nunes", "bia", 340, 8, 7),
+                        Ranking(2, "Ana Lima", "ana", 285, 6, 4),
+                    ),
+                ),
+            onTentarDeNovo = {},
+        )
     }
 }
