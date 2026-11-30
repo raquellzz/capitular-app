@@ -1,0 +1,77 @@
+package br.imd.ufrn.data.remoto.auth
+
+import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.auth.LoginRequest
+import br.imd.ufrn.auth.RefreshTokenRequest
+import br.imd.ufrn.auth.RegisterRequest
+import br.imd.ufrn.data.remoto.chamadaDeRede
+import br.imd.ufrn.domain.FalhaNoRepositorio
+import br.imd.ufrn.domain.auth.ArmazenamentoDeSessao
+import br.imd.ufrn.domain.auth.AuthRepository
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+
+class AuthRepositoryRemoto(
+    private val cliente: HttpClient,
+    private val armazenamento: ArmazenamentoDeSessao,
+) : AuthRepository {
+    override suspend fun login(
+        identificador: String,
+        senha: String,
+    ): AuthSession =
+        autenticar {
+            cliente
+                .post("auth/login") {
+                    contentType(ContentType.Application.Json)
+                    setBody(LoginRequest(identificador.trim(), senha))
+                }.body()
+        }
+
+    override suspend fun cadastrar(
+        email: String,
+        usuario: String,
+        nome: String,
+        senha: String,
+    ): AuthSession =
+        autenticar {
+            cliente
+                .post("auth/register") {
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        RegisterRequest(
+                            email = email.trim().lowercase(),
+                            username = usuario.trim().lowercase(),
+                            displayName = nome.trim(),
+                            password = senha,
+                        ),
+                    )
+                }.body()
+        }
+
+    override suspend fun restaurarSessao(): AuthSession? = armazenamento.restaurar()
+
+    override suspend fun logout() {
+        val sessao = armazenamento.restaurar()
+        armazenamento.limpar()
+        val refreshToken = sessao?.tokens?.refreshToken ?: return
+        try {
+            chamadaDeRede {
+                cliente.post("auth/logout") {
+                    contentType(ContentType.Application.Json)
+                    setBody(RefreshTokenRequest(refreshToken))
+                }
+            }
+        } catch (_: FalhaNoRepositorio) {
+        }
+    }
+
+    private suspend fun autenticar(bloco: suspend () -> AuthSession): AuthSession {
+        val sessao = chamadaDeRede(bloco)
+        armazenamento.salvar(sessao)
+        return sessao
+    }
+}
