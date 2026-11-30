@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import br.imd.ufrn.domain.auth.DadosLocaisDaConta
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -33,7 +34,7 @@ private data class Envelope(
 class CacheLocal(
     private val dataStore: DataStore<Preferences>,
     private val agora: () -> Instant = Instant::now,
-) {
+) : DadosLocaisDaConta {
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun <T> salvar(
@@ -73,6 +74,8 @@ class CacheLocal(
                 .forEach { preferencias.remove(it) }
         }
     }
+
+    override suspend fun apagar() = limparTudo()
 
     companion object {
         const val PREFIXO = "feed."

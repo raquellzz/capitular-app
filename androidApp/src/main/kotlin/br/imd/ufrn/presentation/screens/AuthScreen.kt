@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,7 +42,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.imd.ufrn.R
-import br.imd.ufrn.presentation.theme.CapitularLavender
 import br.imd.ufrn.presentation.theme.CapitularTheme
 import br.imd.ufrn.auth.AuthFormState
 import br.imd.ufrn.auth.AuthMode
@@ -180,7 +180,7 @@ fun AuthScreen(
             Spacer(Modifier.height(22.dp))
             Button(
                 onClick = onSubmit,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("auth-submit"),
                 enabled = !state.isSubmitting,
                 shape = RoundedCornerShape(16.dp),
             ) {
@@ -217,7 +217,7 @@ private fun BrandHeader() {
         Surface(
             modifier = Modifier.size(72.dp),
             shape = CircleShape,
-            color = CapitularLavender,
+            color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Image(
                 painter = painterResource(R.drawable.capitular_logo),
