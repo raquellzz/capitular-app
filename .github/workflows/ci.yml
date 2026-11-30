@@ -1,4 +1,4 @@
-name: CI Sprint 0
+name: CI Android
 
 on:
   push:
@@ -33,4 +33,4 @@ jobs:
         run: ./gradlew :androidApp:testDebugUnitTest
 
       - name: Compilar o app (Android)
-        run: ./gradlew assembleDebug
+        run: ./gradlew :androidApp:assembleDebug
