@@ -9,7 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
-import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.domain.auth.AuthSession
 import br.imd.ufrn.presentation.auth.AuthViewModel
 import br.imd.ufrn.presentation.grupo.GrupoRota
 import br.imd.ufrn.presentation.grupo.MeusGruposRota

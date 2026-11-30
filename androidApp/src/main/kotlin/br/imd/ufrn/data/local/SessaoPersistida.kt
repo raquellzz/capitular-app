@@ -4,25 +4,34 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import br.imd.ufrn.auth.AuthSession
 import br.imd.ufrn.data.remoto.JsonDaApi
-import br.imd.ufrn.data.remoto.ProvedorDeToken
+import br.imd.ufrn.data.remoto.SessaoRenovavel
+import br.imd.ufrn.data.remoto.auth.SessaoDto
+import br.imd.ufrn.data.remoto.auth.paraDominio
+import br.imd.ufrn.data.remoto.auth.paraDto
 import br.imd.ufrn.domain.auth.ArmazenamentoDeSessao
+import br.imd.ufrn.domain.auth.AuthSession
+import br.imd.ufrn.domain.auth.TokenPair
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
+/**
+ * Sessão guardada no DataStore (chave `sessao.dados`), para o app abrir já logado.
+ * Também entrega o token ao cliente HTTP e guarda os tokens renovados por ele.
+ */
 class SessaoPersistida(
     private val dataStore: DataStore<Preferences>,
 ) : ArmazenamentoDeSessao,
-    ProvedorDeToken {
+    SessaoRenovavel {
     private val chave = stringPreferencesKey("sessao.dados")
     private val mutex = Mutex()
 
-    @Volatile
-    private var sessaoAtual: AuthSession? = null
+    private val _sessao = MutableStateFlow<AuthSession?>(null)
+    override val fluxoDaSessao: StateFlow<AuthSession?> = _sessao.asStateFlow()
 
     @Volatile
     private var carregada = false
@@ -30,21 +39,21 @@ class SessaoPersistida(
     override suspend fun restaurar(): AuthSession? =
         mutex.withLock {
             if (!carregada) {
-                sessaoAtual =
+                _sessao.value =
                     dataStore.data.first()[chave]?.let { dados ->
-                        runCatching { JsonDaApi.decodeFromString<AuthSession>(dados) }.getOrNull()
+                        runCatching { JsonDaApi.decodeFromString(SessaoDto.serializer(), dados).paraDominio() }.getOrNull()
                     }
                 carregada = true
             }
-            sessaoAtual
+            _sessao.value
         }
 
     override suspend fun salvar(sessao: AuthSession) {
         mutex.withLock {
             dataStore.edit { preferencias ->
-                preferencias[chave] = JsonDaApi.encodeToString(sessao)
+                preferencias[chave] = JsonDaApi.encodeToString(SessaoDto.serializer(), sessao.paraDto())
             }
-            sessaoAtual = sessao
+            _sessao.value = sessao
             carregada = true
         }
     }
@@ -52,10 +61,19 @@ class SessaoPersistida(
     override suspend fun limpar() {
         mutex.withLock {
             dataStore.edit { preferencias -> preferencias.remove(chave) }
-            sessaoAtual = null
+            _sessao.value = null
             carregada = true
         }
     }
 
-    override fun tokenDeAcesso(): String? = sessaoAtual?.tokens?.accessToken
+    override fun tokenDeAcesso(): String? = _sessao.value?.tokens?.accessToken
+
+    override fun tokenDeRenovacao(): String? = _sessao.value?.tokens?.refreshToken
+
+    override suspend fun renovada(tokens: TokenPair) {
+        val atual = _sessao.value ?: return
+        salvar(atual.copy(tokens = tokens))
+    }
+
+    override suspend fun expirou() = limpar()
 }

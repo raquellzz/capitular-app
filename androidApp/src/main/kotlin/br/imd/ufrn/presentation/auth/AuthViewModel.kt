@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.imd.ufrn.auth.AuthFormState
 import br.imd.ufrn.auth.AuthMode
-import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.domain.auth.AuthSession
 import br.imd.ufrn.domain.FalhaNoRepositorio
 import br.imd.ufrn.domain.auth.AuthRepository
 import br.imd.ufrn.presentation.mensagemParaUsuario
@@ -82,6 +82,14 @@ class AuthViewModel(
                         isSubmitting = false,
                         errorMessage = "Usuário ou senha inválidos.",
                     )
+            } catch (falha: FalhaNoRepositorio.RespostaInvalida) {
+                _formulario.value =
+                    atual.copy(
+                        isSubmitting = false,
+                        // 409: o backend recusa e-mail ou nome de usuário já cadastrado.
+                        errorMessage =
+                            if (falha.status == 409) "E-mail ou nome de usuário já cadastrado." else falha.mensagemParaUsuario(),
+                    )
             } catch (falha: FalhaNoRepositorio) {
                 _formulario.value =
                     atual.copy(
@@ -105,6 +113,13 @@ class AuthViewModel(
             _sessao.value =
                 repositorio.restaurarSessao()?.let(EstadoDaSessao::Autenticado)
                     ?: EstadoDaSessao.Desconectado
+            // Se a sessão acabar sozinha (o servidor recusou renovar o token), volta ao login.
+            repositorio.sessaoAtiva().collect { sessao ->
+                if (sessao == null && _sessao.value is EstadoDaSessao.Autenticado) {
+                    _formulario.value = AuthFormState(errorMessage = "Sua sessão expirou. Entre de novo para continuar.")
+                    _sessao.value = EstadoDaSessao.Desconectado
+                }
+            }
         }
     }
 

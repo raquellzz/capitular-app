@@ -1,14 +1,18 @@
 package br.imd.ufrn.presentation.auth
 
 import app.cash.turbine.test
-import br.imd.ufrn.auth.AuthSession
-import br.imd.ufrn.auth.CapitularUser
-import br.imd.ufrn.auth.TokenPair
+import br.imd.ufrn.domain.auth.AuthSession
+import br.imd.ufrn.domain.auth.CapitularUser
+import br.imd.ufrn.domain.auth.TokenPair
+import br.imd.ufrn.auth.AuthMode
 import br.imd.ufrn.domain.FalhaNoRepositorio
 import br.imd.ufrn.domain.auth.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -69,9 +73,47 @@ class AuthViewModelTest {
             assertEquals(EstadoDaSessao.Desconectado, viewModel.sessao.value)
         }
 
+    @Test
+    fun cadastroComEmailOuUsuarioRepetidoMostraMensagemClara() =
+        runTest {
+            repositorio.falha = FalhaNoRepositorio.RespostaInvalida(status = 409)
+            val viewModel = criarViewModel()
+            advanceUntilIdle()
+
+            viewModel.alterarModo(AuthMode.REGISTER)
+            viewModel.alterarNome("Pablo Paiva")
+            viewModel.alterarUsuario("pablo")
+            viewModel.alterarEmail("pablo@example.com")
+            viewModel.alterarSenha("senha-segura")
+            viewModel.alterarConfirmacao("senha-segura")
+            viewModel.enviar()
+            advanceUntilIdle()
+
+            assertEquals("E-mail ou nome de usuário já cadastrado.", viewModel.formulario.value.errorMessage)
+        }
+
+    @Test
+    fun sessaoQueExpiraSozinhaVoltaParaOLoginComAviso() =
+        runTest {
+            repositorio.sessaoSalva = sessao
+            repositorio.fluxo.value = sessao
+            val viewModel = criarViewModel()
+            advanceUntilIdle()
+            assertIs<EstadoDaSessao.Autenticado>(viewModel.sessao.value)
+
+            repositorio.fluxo.value = null // o servidor recusou renovar o token
+            advanceUntilIdle()
+
+            assertEquals(EstadoDaSessao.Desconectado, viewModel.sessao.value)
+            assertEquals("Sua sessão expirou. Entre de novo para continuar.", viewModel.formulario.value.errorMessage)
+        }
+
     private class AuthRepositoryFalso : AuthRepository {
         var falha: FalhaNoRepositorio? = null
         var sessaoSalva: AuthSession? = null
+        val fluxo = MutableStateFlow<AuthSession?>(null)
+
+        override fun sessaoAtiva(): Flow<AuthSession?> = fluxo
 
         override suspend fun login(
             identificador: String,

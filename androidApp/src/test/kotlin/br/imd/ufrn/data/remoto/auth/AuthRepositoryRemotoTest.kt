@@ -1,6 +1,6 @@
 package br.imd.ufrn.data.remoto.auth
 
-import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.domain.auth.AuthSession
 import br.imd.ufrn.data.remoto.ProvedorDeToken
 import br.imd.ufrn.data.remoto.criarClienteHttp
 import br.imd.ufrn.domain.FalhaNoRepositorio
