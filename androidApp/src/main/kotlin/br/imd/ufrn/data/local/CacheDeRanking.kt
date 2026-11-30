@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import br.imd.ufrn.data.remoto.JsonDaApi
+import br.imd.ufrn.domain.auth.DadosLocaisDaConta
 import br.imd.ufrn.domain.ranking.Ranking
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -38,7 +39,8 @@ private data class RankingCacheItemDto(
 
 class CacheDeRankingDataStore(
     private val dataStore: DataStore<Preferences>,
-) : CacheDeRanking {
+) : CacheDeRanking,
+    DadosLocaisDaConta {
     override suspend fun buscar(grupoId: String): List<Ranking>? =
         dataStore.data.first()[chave(grupoId)]?.let { dados ->
             runCatching {
@@ -56,7 +58,20 @@ class CacheDeRankingDataStore(
         }
     }
 
-    private fun chave(grupoId: String) = stringPreferencesKey("ranking.$grupoId")
+    /** Apaga o ranking guardado de todos os grupos (chaves `ranking.*`). */
+    override suspend fun apagar() {
+        dataStore.edit { preferencias ->
+            preferencias.asMap().keys
+                .filter { it.name.startsWith(PREFIXO) }
+                .forEach { preferencias.remove(it) }
+        }
+    }
+
+    private fun chave(grupoId: String) = stringPreferencesKey(PREFIXO + grupoId)
+
+    private companion object {
+        const val PREFIXO = "ranking."
+    }
 }
 
 private fun RankingCacheItemDto.paraDominio() =

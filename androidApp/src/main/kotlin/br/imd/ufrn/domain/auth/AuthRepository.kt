@@ -1,8 +1,12 @@
 package br.imd.ufrn.domain.auth
 
-import br.imd.ufrn.auth.AuthSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 interface ArmazenamentoDeSessao {
+    /** A sessão atual; vira `null` quando ela é encerrada (logout ou renovação recusada). */
+    val fluxoDaSessao: Flow<AuthSession?> get() = emptyFlow()
+
     suspend fun restaurar(): AuthSession?
 
     suspend fun salvar(sessao: AuthSession)
@@ -24,6 +28,9 @@ interface AuthRepository {
     ): AuthSession
 
     suspend fun restaurarSessao(): AuthSession?
+
+    /** Acompanha a sessão para a tela voltar ao login se ela acabar sozinha (token não renovado). */
+    fun sessaoAtiva(): Flow<AuthSession?> = emptyFlow()
 
     suspend fun logout()
 }

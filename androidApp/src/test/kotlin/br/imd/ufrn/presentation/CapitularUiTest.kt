@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import br.imd.ufrn.domain.feed.FotoDaLeitura
 import br.imd.ufrn.presentation.checkin.FormularioDeCheckIn
 import br.imd.ufrn.presentation.model.CheckIn
-import br.imd.ufrn.presentation.model.Ranking
+import br.imd.ufrn.domain.ranking.Ranking
 import br.imd.ufrn.presentation.screens.CheckInScreen
 import br.imd.ufrn.presentation.screens.FeedScreen
 import br.imd.ufrn.presentation.screens.RankingScreen
@@ -91,6 +91,31 @@ class CapitularUiTest {
     }
 
     @Test
+    fun feedSemConexaoMostraAvisoDeDadosSalvos() {
+        rule.setContent {
+            CapitularTheme {
+                FeedScreen(
+                    userName = "Ana",
+                    nomeDoGrupo = "Clube do Livro",
+                    estado =
+                        EstadoDaTela.Sucesso(
+                            listOf(CheckIn(id = "1", friendName = "Bia", bookTitle = "Torto Arado", pageRange = "pág. 1", timeElapsed = "ontem")),
+                            desatualizado = true,
+                        ),
+                    salvoHa = "há 2 h",
+                    onAbrirGrupos = {},
+                    onLogout = {},
+                    onNovoCheckInClick = {},
+                    onTentarDeNovo = {},
+                )
+            }
+        }
+
+        rule.onNodeWithText("Você está sem conexão").assertExists()
+        rule.onNodeWithText("(atualizadas há 2 h)", substring = true).assertExists()
+    }
+
+    @Test
     fun feedVazioConvidaARegistrarALeitura() {
         var registrou = false
         mostrarFeed(EstadoDaTela.Vazio, onNovoCheckIn = { registrou = true })
@@ -162,11 +187,14 @@ class CapitularUiTest {
         rule.setContent {
             CapitularTheme {
                 RankingScreen(
-                    rankings =
-                        listOf(
-                            Ranking(position = 1, name = "Bia Nunes", totalPages = 340),
-                            Ranking(position = 2, name = "Ana Lima", totalPages = 285),
+                    estado =
+                        EstadoDaTela.Sucesso(
+                            listOf(
+                                Ranking(1, "Bia Nunes", "bia", 340, 8, 7),
+                                Ranking(2, "Ana Lima", "ana", 285, 6, 4),
+                            ),
                         ),
+                    onTentarDeNovo = {},
                 )
             }
         }

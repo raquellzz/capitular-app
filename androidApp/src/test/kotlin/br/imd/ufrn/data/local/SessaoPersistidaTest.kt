@@ -1,9 +1,9 @@
 package br.imd.ufrn.data.local
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import br.imd.ufrn.auth.AuthSession
-import br.imd.ufrn.auth.CapitularUser
-import br.imd.ufrn.auth.TokenPair
+import br.imd.ufrn.domain.auth.AuthSession
+import br.imd.ufrn.domain.auth.CapitularUser
+import br.imd.ufrn.domain.auth.TokenPair
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest

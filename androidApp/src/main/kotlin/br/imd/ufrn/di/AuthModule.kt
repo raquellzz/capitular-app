@@ -1,6 +1,7 @@
 package br.imd.ufrn.di
 
 import br.imd.ufrn.data.local.CacheDeRanking
+import br.imd.ufrn.data.local.CacheLocal
 import br.imd.ufrn.data.local.CacheDeRankingDataStore
 import br.imd.ufrn.data.remoto.auth.AuthRepositoryRemoto
 import br.imd.ufrn.data.remoto.ranking.RankingRepositoryRemoto
@@ -18,8 +19,12 @@ import org.koin.dsl.module
  */
 val authModule =
     module {
-        single<AuthRepository> { AuthRepositoryRemoto(get(), get()) }
-        single<CacheDeRanking> { CacheDeRankingDataStore(get()) }
+        single { CacheDeRankingDataStore(get()) }
+        single<CacheDeRanking> { get<CacheDeRankingDataStore>() }
+        // O logout apaga as cópias locais da conta: feed e grupos (CacheLocal) e ranking.
+        single<AuthRepository> {
+            AuthRepositoryRemoto(get(), get(), dadosLocais = listOf(get<CacheLocal>(), get<CacheDeRankingDataStore>()))
+        }
         single<RankingRepository> { RankingRepositoryRemoto(get(), get()) }
         viewModelOf(::AuthViewModel)
         viewModel { (grupoId: String) -> RankingViewModel(grupoId, get()) }

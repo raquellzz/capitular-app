@@ -11,10 +11,3 @@ data class CheckIn(
     val pagesRead: Int = 0,
     val note: String? = null,
 )
-
-data class Ranking(
-    val position: Int,
-    val name: String,
-    val totalPages: Int,
-    val avatarUrl: String? = null,
-)

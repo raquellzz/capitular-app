@@ -1,10 +1,11 @@
 package br.imd.ufrn.data.remoto.auth
 
-import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.domain.auth.AuthSession
 import br.imd.ufrn.data.remoto.ProvedorDeToken
 import br.imd.ufrn.data.remoto.criarClienteHttp
 import br.imd.ufrn.domain.FalhaNoRepositorio
 import br.imd.ufrn.domain.auth.ArmazenamentoDeSessao
+import br.imd.ufrn.domain.auth.DadosLocaisDaConta
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -72,8 +73,26 @@ class AuthRepositoryRemotoTest {
             assertEquals(salva, restaurada)
         }
 
+    @Test
+    fun logoutApagaASessaoEAsCopiasLocaisDaConta() =
+        runTest {
+            val armazenamento = ArmazenamentoFake()
+            var apagou = 0
+            val repositorio =
+                repositorio(armazenamento, dadosLocais = listOf(DadosLocaisDaConta { apagou++ }, DadosLocaisDaConta { apagou++ })) {
+                    respond(sessaoJson, HttpStatusCode.OK, jsonHeaders)
+                }
+            repositorio.login("pablo", "senha")
+
+            repositorio.logout()
+
+            assertEquals(null, armazenamento.sessao)
+            assertEquals(2, apagou)
+        }
+
     private fun repositorio(
         armazenamento: ArmazenamentoFake,
+        dadosLocais: List<DadosLocaisDaConta> = emptyList(),
         handler: MockRequestHandler,
     ): AuthRepositoryRemoto {
         val cliente =
@@ -82,7 +101,7 @@ class AuthRepositoryRemotoTest {
                 baseUrl = "http://servidor:8000",
                 provedorDeToken = ProvedorDeToken { armazenamento.sessao?.tokens?.accessToken },
             )
-        return AuthRepositoryRemoto(cliente, armazenamento)
+        return AuthRepositoryRemoto(cliente, armazenamento, dadosLocais)
     }
 
     private class ArmazenamentoFake : ArmazenamentoDeSessao {

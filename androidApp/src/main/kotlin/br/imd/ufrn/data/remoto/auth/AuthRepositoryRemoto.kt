@@ -1,23 +1,24 @@
 package br.imd.ufrn.data.remoto.auth
 
-import br.imd.ufrn.auth.AuthSession
-import br.imd.ufrn.auth.LoginRequest
-import br.imd.ufrn.auth.RefreshTokenRequest
-import br.imd.ufrn.auth.RegisterRequest
 import br.imd.ufrn.data.remoto.chamadaDeRede
 import br.imd.ufrn.domain.FalhaNoRepositorio
 import br.imd.ufrn.domain.auth.ArmazenamentoDeSessao
 import br.imd.ufrn.domain.auth.AuthRepository
+import br.imd.ufrn.domain.auth.AuthSession
+import br.imd.ufrn.domain.auth.DadosLocaisDaConta
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.flow.Flow
 
 class AuthRepositoryRemoto(
     private val cliente: HttpClient,
     private val armazenamento: ArmazenamentoDeSessao,
+    /** Caches da conta (feed, grupos, ranking) apagados no logout. */
+    private val dadosLocais: List<DadosLocaisDaConta> = emptyList(),
 ) : AuthRepository {
     override suspend fun login(
         identificador: String,
@@ -28,7 +29,8 @@ class AuthRepositoryRemoto(
                 .post("auth/login") {
                     contentType(ContentType.Application.Json)
                     setBody(LoginRequest(identificador.trim(), senha))
-                }.body()
+                }.body<SessaoDto>()
+                .paraDominio()
         }
 
     override suspend fun cadastrar(
@@ -49,14 +51,18 @@ class AuthRepositoryRemoto(
                             password = senha,
                         ),
                     )
-                }.body()
+                }.body<SessaoDto>()
+                .paraDominio()
         }
 
     override suspend fun restaurarSessao(): AuthSession? = armazenamento.restaurar()
 
+    override fun sessaoAtiva(): Flow<AuthSession?> = armazenamento.fluxoDaSessao
+
     override suspend fun logout() {
         val sessao = armazenamento.restaurar()
         armazenamento.limpar()
+        dadosLocais.forEach { it.apagar() }
         val refreshToken = sessao?.tokens?.refreshToken ?: return
         try {
             chamadaDeRede {

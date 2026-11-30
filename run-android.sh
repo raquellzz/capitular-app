@@ -4,7 +4,8 @@ set -Eeuo pipefail
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly PROJECT_ROOT="$SCRIPT_DIR"
-readonly BACKEND_ROOT="$(cd -- "$PROJECT_ROOT/../capitular-backend" 2>/dev/null && pwd || true)"
+# O repositório do backend se chama capitular-api; capitular-backend fica como nome alternativo.
+readonly BACKEND_ROOT="$({ cd -- "$PROJECT_ROOT/../capitular-api" 2>/dev/null || cd -- "$PROJECT_ROOT/../capitular-backend" 2>/dev/null; } && pwd || true)"
 
 AVD_NAME="capitular_isolated_api36"
 EMULATOR_PORT="5556"
@@ -301,7 +302,7 @@ create_isolated_avd() {
 
 start_backend() {
     [[ "$START_BACKEND" == true ]] || return 0
-    [[ -n "$BACKEND_ROOT" && -f "$BACKEND_ROOT/compose.yaml" ]] || fail "backend não encontrado em ../capitular-backend. Use --no-backend para ignorar."
+    [[ -n "$BACKEND_ROOT" && -f "$BACKEND_ROOT/compose.yaml" ]] || fail "backend não encontrado em ../capitular-api (ou ../capitular-backend). Use --no-backend para ignorar."
     command -v docker >/dev/null 2>&1 || fail "Docker não está instalado. Use --no-backend para iniciar apenas o app."
     docker info >/dev/null 2>&1 || fail "Docker não está em execução. Abra o Docker Desktop e tente novamente."
 
