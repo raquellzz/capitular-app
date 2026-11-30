@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +46,10 @@ fun RankingScreen(
         when (estado) {
             EstadoDaTela.Carregando ->
                 CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier =
+                        Modifier
+                            .align(Alignment.Center)
+                            .semantics { contentDescription = "Carregando o ranking do grupo" },
                 )
 
             EstadoDaTela.Vazio ->
@@ -78,30 +82,6 @@ fun RankingScreen(
                 }
         }
     }
-}
-
-@Composable
-fun RankingScreen(
-    rankings: List<br.imd.ufrn.presentation.model.Ranking>,
-    modifier: Modifier = Modifier,
-) {
-    val itens =
-        rankings.map {
-            Ranking(
-                posicao = it.position,
-                nome = it.name,
-                usuario = it.name,
-                paginasLidas = it.totalPages,
-                checkIns = 0,
-                sequenciaAtual = 0,
-                avatarUrl = it.avatarUrl,
-            )
-        }
-    RankingScreen(
-        estado = if (itens.isEmpty()) EstadoDaTela.Vazio else EstadoDaTela.Sucesso(itens),
-        onTentarDeNovo = {},
-        modifier = modifier,
-    )
 }
 
 @Composable

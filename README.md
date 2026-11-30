@@ -8,7 +8,7 @@ Aplicativo Android de leitura social desenvolvido com Kotlin e Jetpack Compose.
 - Android SDK 36 e Build Tools 36
 - Docker Desktop com Docker Compose
 - Bash
-- Os repositórios `capitular-app` e `capitular-backend` na mesma pasta
+- Os repositórios [`capitular-app`](https://github.com/raquellzz/capitular-app) e [`capitular-api`](https://github.com/raquellzz/capitular-api) lado a lado na mesma pasta
 
 ## Arquitetura
 
@@ -29,7 +29,7 @@ O detalhamento das dependências e do fluxo de dados está em [docs/arquitetura.
 
 ## Backend
 
-Na raiz do `capitular-backend`:
+Na raiz do `capitular-api`:
 
 ```shell
 docker compose up --build -d
@@ -54,7 +54,17 @@ Para usar outro host:
 ./gradlew :androidApp:assembleDebug -Pcapitular.apiUrl=http://192.168.0.10:8000
 ```
 
-Em aparelho físico, use o endereço IP do computador na mesma rede.
+Em aparelho físico conectado por USB: a API só aceita conexões da própria máquina
+(`127.0.0.1:8000` no `compose.yaml`), então o IP do Wi-Fi não funciona. Redirecione a
+porta pelo cabo e aponte o app para `localhost`:
+
+```shell
+adb reverse tcp:8000 tcp:8000   # repetir ao reconectar o cabo
+./gradlew :androidApp:installDebug -Pcapitular.apiUrl=http://localhost:8000
+```
+
+No Android Studio, o mesmo endereço pode ficar em `~/.gradle/gradle.properties`
+(`capitular.apiUrl=http://localhost:8000`).
 
 ## Navegação e layout adaptativo
 

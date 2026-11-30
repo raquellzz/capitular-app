@@ -62,13 +62,35 @@ O `when` sem `else` exige que qualquer estado novo seja tratado na interface.
 
 O DataStore guarda informações pequenas e duráveis:
 
-- `sessao.*`: sessão autenticada
+- `sessao.dados`: sessão autenticada (usuário e tokens)
 - `ranking.<grupoId>`: último ranking carregado
+- `feed.checkins.<grupoId>`: primeira página do feed de cada grupo
+- `feed.grupos` e `feed.membros.<grupoId>`: grupos do usuário e seus membros
+- `feed.estatisticas`: números do cartão "Sua sequência"
 - `feed.grupoAtual`: último grupo aberto
 
-Ele foi escolhido por oferecer operações assíncronas, consistência de escrita e integração
-com coroutines. O cache permite abrir a sessão e consultar o último ranking mesmo após o
-processo do aplicativo ser encerrado.
+Ele foi escolhido porque os dados são poucos e sempre lidos e gravados inteiros: não há
+consultas, filtros nem relações que justifiquem um banco (Room ou SQLDelight), com esquema e
+migrações. As operações são assíncronas, com coroutines, e cada resposta vira JSON junto com
+a hora em que chegou do servidor.
+
+Os caches do feed, dos grupos e das estatísticas seguem o padrão Decorator: cada repositório
+remoto é envolvido por um repositório com cache que tem a mesma interface do domínio. Com
+conexão, guarda cada resposta; sem conexão, devolve a última cópia marcada como
+desatualizada, e a tela avisa. Outras falhas (como erro 500) não usam o cache, para a tela
+mostrar o erro certo.
+
+No logout, a sessão e todas as cópias da conta (`feed.*` e `ranking.*`) são apagadas, para a
+próxima pessoa que entrar no mesmo aparelho não ver os dados da anterior.
+
+## Sessão e renovação do token
+
+O token de acesso do backend vale 15 minutos; o de renovação, 30 dias. O cliente Ktor envia o
+token de acesso em toda requisição e, ao receber 401, pede um novo em `auth/refresh`, guarda o
+par novo e repete a requisição. Como o backend invalida o token de renovação a cada uso, só uma
+renovação acontece por vez: as requisições que recebem 401 juntas esperam e reaproveitam o
+token novo. Se o servidor recusar a renovação, a sessão é encerrada e o app volta ao login com
+o aviso "Sua sessão expirou". Sem rede, a sessão é mantida e as telas usam o cache.
 
 ## Injeção de dependências
 
