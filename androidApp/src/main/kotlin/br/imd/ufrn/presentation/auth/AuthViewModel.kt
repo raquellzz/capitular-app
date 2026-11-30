@@ -93,10 +93,10 @@ class AuthViewModel(
     }
 
     fun logout() {
+        _formulario.value = AuthFormState()
+        _sessao.value = EstadoDaSessao.Desconectado
         viewModelScope.launch {
             repositorio.logout()
-            _formulario.value = AuthFormState()
-            _sessao.value = EstadoDaSessao.Desconectado
         }
     }
 
