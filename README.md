@@ -1,141 +1,178 @@
-# Capitular Android
+# Capitular
 
-Aplicativo Android de leitura social desenvolvido com Kotlin e Jetpack Compose.
+**Leitura é melhor em grupo.** O Capitular é um aplicativo Android para grupos de amigos
+manterem o hábito de leitura juntos: cada pessoa registra o que leu com uma foto, o grupo
+acompanha as leituras num feed, e um ranking semanal mostra quem está lendo mais.
 
-## Pré-requisitos
+Projeto da disciplina DIM0524 (UFRN), feito em Kotlin com Jetpack Compose. O backend é
+uma API própria em FastAPI, no repositório [`capitular-api`](https://github.com/raquellzz/capitular-api).
 
-- JDK 17
-- Android SDK 36 e Build Tools 36
-- Docker Desktop com Docker Compose
-- Bash
-- Os repositórios [`capitular-app`](https://github.com/raquellzz/capitular-app) e [`capitular-api`](https://github.com/raquellzz/capitular-api) lado a lado na mesma pasta
+| Integrante | Matrícula |
+|---|---|
+| Pablo Deyvid de Paiva | 20260001713 |
+| Raquel da Costa Freire | 20260073006 |
 
-## Arquitetura
+## O que o app faz
 
-- `androidApp/src/main/kotlin/br/imd/ufrn`, em camadas:
-  - `domain`: entidades, interfaces dos repositórios e falhas (`FalhaNoRepositorio`). Não importa Android, Compose, Ktor, DataStore nem Koin.
-  - `data`: implementações dos repositórios: `remoto` (Ktor, DTOs, `chamadaDeRede`) e `local` (DataStore).
-  - `presentation`: telas, componentes, tema, navegação, ViewModels e `EstadoDaTela`.
-  - `di`: módulos do Koin (`dadosModule`, `feedModule`, `authModule`).
-  - `auth`: modelos e validação do formulário de autenticação.
-- Endereço do backend: `BuildConfig.API_BASE_URL`, padrão `http://10.0.2.2:8000` (emulador). Em aparelho físico: `./gradlew installDebug -Pcapitular.apiUrl=http://IP_DA_MAQUINA:8000`.
-- `androidApp/src/main/res`: manifestos e recursos Android.
-- `androidApp/src/test`: testes unitários locais e de interface (`CapitularUiTest.kt`).
-- `docs`: documentação do produto.
+- **Conta:** cadastro e login. A sessão fica salva, e o token é renovado sozinho.
+- **Grupos:** criar um grupo (com descrição), entrar por código de convite, ver membros e
+  quem é admin, trocar de grupo e sair. O grupo ativo aparece no topo do feed.
+- **Feed:** as leituras do grupo vindas do backend, com foto, páginas e há quanto tempo,
+  além da sua sequência de dias lendo.
+- **Check-in:** registrar uma leitura com livro, páginas, nota e foto (seletor de fotos do
+  Android, sem pedir permissão).
+- **Ranking:** placar semanal do grupo por páginas lidas.
+- **Sem rede:** o app mostra a última cópia do feed, dos grupos e do ranking guardada no
+  aparelho e avisa que ela pode estar desatualizada.
+- **Tema claro e escuro**, com botão para alternar (🌙/☀️). Layout adaptado a telas
+  largas e suporte a leitor de tela.
 
-O projeto é Android-only. Não possui targets, source sets ou módulos de iOS e desktop.
+**Limitação conhecida:** registrar uma leitura exige conexão. A fila de check-ins offline
+(história US04) ficou para uma próxima versão.
 
-O detalhamento das dependências e do fluxo de dados está em [docs/arquitetura.md](docs/arquitetura.md).
+## Testar numa máquina local
 
-## Backend
+O app precisa do backend rodando no mesmo computador. O caminho mais rápido é o emulador
+com o APK da release (cerca de 15 minutos na primeira vez).
 
-Na raiz do `capitular-api`:
+### Pré-requisitos
+
+- [Docker](https://docs.docker.com/get-docker/) com Docker Compose
+- [Android Studio](https://developer.android.com/studio), que traz o Android SDK, o
+  emulador e o `adb`
+- No Linux, virtualização (KVM) habilitada para o emulador
+- Para compilar a partir do código: JDK 17 ou mais recente
+
+### 1. Subir o backend
 
 ```shell
+git clone https://github.com/raquellzz/capitular-api.git
+cd capitular-api
 docker compose up --build -d
-curl http://localhost:8000/health/ready
+curl http://localhost:8000/health/ready   # deve responder {"status":"ok",...}
 ```
 
-A API fica em `http://localhost:8000`, o Swagger em `http://localhost:8000/docs` e o
-PostgreSQL em `localhost:5433`.
+A API fica em `http://localhost:8000` e a documentação interativa (Swagger) em
+`http://localhost:8000/docs`. Para desligar sem apagar os dados: `docker compose down`.
 
-Para encerrar sem apagar os dados:
+### 2. Abrir um emulador
+
+No Android Studio, em **Device Manager**, crie um aparelho (por exemplo um Pixel com
+Android 14 ou mais recente, imagem x86_64) e inicie-o.
+
+### 3. Instalar o APK da release
+
+Baixe o APK da [última release](https://github.com/raquellzz/capitular-app/releases/latest)
+e instale arrastando o arquivo para a janela do emulador, ou com:
 
 ```shell
-docker compose down
+adb install capitular-emulador.apk
 ```
 
-## Endereço da API
+O APK da release aponta para `http://10.0.2.2:8000`, que é o endereço do computador visto
+de dentro do emulador. Por isso ele funciona no emulador com o backend do passo 1, e não
+num celular físico (veja abaixo).
 
-O endereço padrão é `http://10.0.2.2:8000`, que aponta do emulador para o computador.
-Para usar outro host:
+### 4. Usar
+
+Crie uma conta na aba **Cadastrar**, crie um grupo e registre uma leitura com foto. Para
+ver o modo sem rede: abra o feed uma vez, rode `docker compose stop api` e toque em
+**Atualizar**. Aparece o aviso "Você está sem conexão" com as leituras guardadas.
+`docker compose start api` volta ao normal.
+
+## Rodar a partir do código
+
+Clone os dois repositórios lado a lado na mesma pasta (`capitular-app` e `capitular-api`).
+
+**Pelo Android Studio:** abra a pasta `capitular-app`, escolha um emulador e clique em
+**Run ▶**. Com o backend do passo 1 no ar, não precisa configurar nada.
+
+**Por script (Linux e macOS):** o comando abaixo sobe o backend com Docker, cria um
+emulador exclusivo do projeto, instala o app e o abre.
 
 ```shell
-./gradlew :androidApp:assembleDebug -Pcapitular.apiUrl=http://192.168.0.10:8000
+./run-android.sh            # --clean começa com o emulador zerado; --help mostra as opções
 ```
 
-Em aparelho físico conectado por USB: a API só aceita conexões da própria máquina
-(`127.0.0.1:8000` no `compose.yaml`), então o IP do Wi-Fi não funciona. Redirecione a
-porta pelo cabo e aponte o app para `localhost`:
+### Celular físico (via USB)
+
+A API só aceita conexões da própria máquina (`127.0.0.1:8000` no `compose.yaml`), então o
+IP do Wi-Fi não funciona. Com a depuração USB ligada, redirecione a porta pelo cabo e
+compile o app apontando para `localhost`:
 
 ```shell
-adb reverse tcp:8000 tcp:8000   # repetir ao reconectar o cabo
+adb reverse tcp:8000 tcp:8000   # repetir sempre que reconectar o cabo
 ./gradlew :androidApp:installDebug -Pcapitular.apiUrl=http://localhost:8000
 ```
 
 No Android Studio, o mesmo endereço pode ficar em `~/.gradle/gradle.properties`
-(`capitular.apiUrl=http://localhost:8000`).
+(`capitular.apiUrl=http://localhost:8000`). Lembre de remover a linha para voltar a usar
+o emulador.
 
-## Navegação e layout adaptativo
-
-- O grafo usa destinos tipados com `@Serializable` e Navigation Compose.
-- Em largura compacta, Feed e Ranking usam barra de navegação inferior.
-- Em larguras média e expandida, a navegação muda para um trilho lateral.
-- A tela de check-in pode ser aberta externamente por `capitular://check-in`.
-
-Com o emulador em execução, o deep link pode ser demonstrado com:
+### Gerar o APK
 
 ```shell
-../.android-runtime/sdk/platform-tools/adb -P 5038 -s emulator-5556 \
-  shell am start -W -a android.intent.action.VIEW \
-  -d "capitular://check-in" br.imd.ufrn
+./gradlew :androidApp:assembleDebug -Pcapitular.apiUrl=http://10.0.2.2:8000
 ```
 
-O botão “Voltar” e o gesto/botão do sistema retornam ao destino anterior da pilha.
+O arquivo sai em `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. O APK não é
+versionado no repositório: ele é anexado às [releases](https://github.com/raquellzz/capitular-app/releases).
 
-## Acessibilidade (T8)
-
-O projeto segue as diretrizes de acessibilidade do Jetpack Compose para leitores de tela (TalkBack / VoiceOver):
-- **Semântica de Cabeçalho**: Uso de `Modifier.semantics { heading() }` em títulos principais, cabeçalhos de seções e títulos de livros.
-- **Descrições de Imagens**: Atributos `contentDescription` descritivos em todas as imagens (ex: "Logo do Capitular").
-- **Área de Toque Mínima**: Garantia de área de toque de pelo menos `48x48.dp` (`Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)`) em botões de ação e navegação soltos (como botões de voltar e sair).
-
-## Testes de Interface (T9)
-
-A suíte de testes de interface (`CapitularUiTest.kt`) valida os fluxos principais usando a engine do Compose (`ui-test-junit4`) com Robolectric:
-1. **Teste de Renderização**: Verifica se a `FeedScreen` exibe os itens corretamente quando recebe uma lista mockada.
-2. **Teste de Formulário Inválido**: Verifica se o botão "Salvar Check-in" está desabilitado (`assertIsNotEnabled()`) quando o intervalo de páginas é inválido (ex: 50 a 20).
-3. **Teste de Formulário Válido**: Verifica se o botão "Salvar Check-in" está habilitado (`assertIsEnabled()`) quando o intervalo é válido.
-4. **Teste de Navegação/Ação**: Verifica se o clique em "Registrar leitura" dispara o callback corretamente.
-5. **Teste de Ranking**: Verifica se a `RankingScreen` renderiza corretamente a ordem e pontuação dos leitores.
-
-## Integração Contínua (CI)
-
-O workflow do GitHub Actions (`.github/workflows/ci.yml`) está configurado para:
-- Instalar dependências gráficas necessárias no ambiente Linux (`libgl1`, `libegl1`, `libfontconfig1`).
-- Executar os testes automatizados (`./gradlew :androidApp:testDebugUnitTest`).
-- Compilar o aplicativo (`./gradlew :androidApp:assembleDebug`).
-
-## Executar tudo
-
-O script abaixo sobe a API e o PostgreSQL com Docker, cria um AVD exclusivo dentro
-do projeto, abre o emulador, instala o APK e inicia o aplicativo:
-
-```shell
-./run-android.sh
-```
-
-Para começar com o estado limpo do emulador:
-
-```shell
-./run-android.sh --clean
-```
-
-Use `./run-android.sh --help` para escolher outro SDK, AVD, porta ou iniciar sem o backend.
-Quando disponível, o script reutiliza o runtime isolado em `../.android-runtime`; os logs
-da execução ficam em `.run`.
-
-## Testes
+## Testes e CI
 
 ```shell
 ./gradlew :androidApp:testDebugUnitTest
-./gradlew :androidApp:assembleDebug
 ```
 
-O APK de debug é gerado em
-`androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
+São 100 testes, que rodam sem aparelho e sem rede:
 
-## Entregáveis
+- **ViewModels** (feed, check-in, grupos, auth, ranking e tema), com Turbine e dublês dos
+  repositórios: a sequência de estados (carregando, sucesso, vazio e erro), o "tentar de
+  novo" e os eventos.
+- **Interface**, com Compose UI Test e Robolectric: estados do feed, validação do
+  formulário de check-in, grupos, login, ranking, navegação e botão de tema.
+- **Repositórios**, com o `MockEngine` do Ktor: conversão dos DTOs, upload da foto e
+  tradução de falhas (sem conexão, resposta inválida, sessão expirada).
+- **Cache e sessão**, com um DataStore real em arquivo temporário, e a **renovação do
+  token**, inclusive com várias requisições ao mesmo tempo.
 
-- [Vídeo de apresentação do MVP](https://drive.google.com/file/d/17V080nPkhYQYCTstLCTz57ZcQpRpJW-A/view?usp=sharing)
-- [Última release com APK](https://github.com/raquellzz/capitular-app/releases/latest)
+O GitHub Actions (`.github/workflows/ci.yml`) roda os testes e compila o APK a cada push e
+pull request para a `main`. O relatório local fica em
+`androidApp/build/reports/tests/testDebugUnitTest/index.html`.
+
+## Arquitetura
+
+O código fica em `androidApp/src/main/kotlin/br/imd/ufrn`, em camadas:
+
+- `domain`: entidades, interfaces dos repositórios e falhas com nome
+  (`FalhaNoRepositorio`). Não depende de Android, Compose, Ktor, DataStore nem Koin.
+- `data`: `remoto` (Ktor, DTOs e `chamadaDeRede`, que traduz as exceções em falhas do
+  domínio) e `local` (DataStore: sessão, preferências e os caches, no padrão Decorator).
+- `presentation`: telas em Compose, ViewModels com `StateFlow` e `EstadoDaTela`
+  (carregando, vazio, sucesso, erro), navegação e tema.
+- `di`: módulos do Koin (`dadosModule`, `feedModule`, `authModule`, `temaModule`).
+
+O diagrama das camadas, o caminho de um dado do backend até a tela e as justificativas
+estão em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Navegação, deep link e acessibilidade
+
+- Destinos tipados (`@Serializable`) com Navigation Compose. Em tela compacta, Feed,
+  Ranking e Grupos ficam numa barra inferior; em tela larga, num trilho lateral.
+- O registro de leitura abre por deep link. Com o app instalado e logado:
+
+  ```shell
+  adb shell am start -W -a android.intent.action.VIEW -d "capitular://check-in" br.imd.ufrn
+  ```
+
+- Títulos marcados como cabeçalho, descrições para imagens e indicadores de carregamento,
+  alvos de toque de pelo menos 48 dp e cores sempre pelo tema (legíveis no claro e no
+  escuro).
+
+## Documentação e entregáveis
+
+- [Proposta do produto](docs/proposta.md) e [quadro de tarefas](https://github.com/users/raquellzz/projects/1)
+- [Arquitetura](docs/arquitetura.md) e [registro de uso de IA](docs/uso-de-ia.md)
+- [Última release com o APK](https://github.com/raquellzz/capitular-app/releases/latest)
+- Vídeo final (Sprint 2): **adicionar o link**
+- [Vídeo de apresentação do MVP (Sprint 0)](https://drive.google.com/file/d/17V080nPkhYQYCTstLCTz57ZcQpRpJW-A/view?usp=sharing)
