@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.imd.ufrn.domain.grupo.Grupo
 import br.imd.ufrn.presentation.EstadoDaTela
+import br.imd.ufrn.presentation.components.BotaoDeTema
 import br.imd.ufrn.presentation.theme.CapitularTheme
 
 /** Liga a [GrupoScreen] ao [GrupoViewModel] e avisa quando há um grupo para abrir. */
@@ -177,6 +178,7 @@ private fun EscolherGrupo(
                     modifier = Modifier.semantics { heading() },
                 )
             }
+            BotaoDeTema()
             TextButton(
                 onClick = onSair,
                 modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),

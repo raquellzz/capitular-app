@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.imd.ufrn.R
+import br.imd.ufrn.presentation.components.BotaoDeTema
 import br.imd.ufrn.presentation.theme.CapitularTheme
 import br.imd.ufrn.auth.AuthFormState
 import br.imd.ufrn.auth.AuthMode
@@ -76,7 +77,14 @@ fun AuthScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
-            BrandHeader()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                BrandHeader()
+                BotaoDeTema()
+            }
             Spacer(Modifier.height(28.dp))
             AuthModeSelector(
                 selectedMode = state.mode,

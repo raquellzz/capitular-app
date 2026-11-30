@@ -7,6 +7,7 @@ import br.imd.ufrn.domain.ranking.RankingRepository
 import br.imd.ufrn.domain.feed.FeedRepository
 import br.imd.ufrn.domain.grupo.GrupoRepository
 import br.imd.ufrn.presentation.auth.AuthViewModel
+import br.imd.ufrn.presentation.tema.TemaViewModel
 import br.imd.ufrn.presentation.checkin.CheckInViewModel
 import br.imd.ufrn.presentation.feed.FeedViewModel
 import br.imd.ufrn.presentation.grupo.GrupoViewModel
@@ -59,5 +60,10 @@ class ModulosTest : KoinTest {
         assertNotNull(get<FeedViewModel> { parametersOf("grupo-1") })
         // Pelo deep link o grupo chega nulo.
         assertNotNull(get<CheckInViewModel> { parametersOf(null) })
+    }
+
+    @Test
+    fun resolveOViewModelDoTema() {
+        assertNotNull(get<TemaViewModel>())
     }
 }

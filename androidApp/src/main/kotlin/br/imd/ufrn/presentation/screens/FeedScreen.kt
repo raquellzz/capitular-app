@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.imd.ufrn.R
 import br.imd.ufrn.domain.feed.Estatisticas
 import br.imd.ufrn.presentation.EstadoDaTela
+import br.imd.ufrn.presentation.components.BotaoDeTema
 import br.imd.ufrn.presentation.components.CheckInCard
 import br.imd.ufrn.presentation.feed.FeedViewModel
 import br.imd.ufrn.presentation.feed.paraCartao
@@ -250,6 +251,7 @@ private fun FeedHeader(
                 )
             }
         }
+        BotaoDeTema()
         TextButton(
             onClick = onLogout,
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
