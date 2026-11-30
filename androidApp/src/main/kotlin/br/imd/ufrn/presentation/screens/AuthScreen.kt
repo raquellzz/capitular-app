@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -180,7 +181,7 @@ fun AuthScreen(
             Spacer(Modifier.height(22.dp))
             Button(
                 onClick = onSubmit,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("auth-submit"),
                 enabled = !state.isSubmitting,
                 shape = RoundedCornerShape(16.dp),
             ) {
