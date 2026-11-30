@@ -1,69 +1,77 @@
 package br.imd.ufrn.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
-import br.imd.ufrn.auth.AuthFormState
-import br.imd.ufrn.auth.AuthMode
 import br.imd.ufrn.auth.AuthSession
+import br.imd.ufrn.presentation.auth.AuthViewModel
+import br.imd.ufrn.presentation.grupo.GrupoRota
+import br.imd.ufrn.presentation.grupo.MeusGruposRota
+import br.imd.ufrn.presentation.ranking.RankingViewModel
 import br.imd.ufrn.presentation.screens.AuthScreen
-import br.imd.ufrn.presentation.model.Ranking
 import br.imd.ufrn.presentation.screens.CheckInRota
 import br.imd.ufrn.presentation.screens.FeedRota
 import br.imd.ufrn.presentation.screens.RankingScreen
-import br.imd.ufrn.presentation.grupo.GrupoRota
-import br.imd.ufrn.presentation.grupo.MeusGruposRota
-import org.koin.core.parameter.parametersOf
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CapitularNavHost(
     navController: NavHostController,
-    authForm: AuthFormState,
+    authViewModel: AuthViewModel,
     session: AuthSession?,
-    rankings: List<Ranking>,
-    onAuthModeChange: (AuthMode) -> Unit,
-    onIdentifierChange: (String) -> Unit,
-    onEmailChange: (String) -> Unit,
-    onUsernameChange: (String) -> Unit,
-    onDisplayNameChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onPasswordConfirmationChange: (String) -> Unit,
-    onSubmitAuth: () -> Unit,
-    onLogout: () -> Unit,
 ) {
-    // Abas (Feed, Ranking, Grupos): a pilha fica sempre Feed -> aba, sem crescer.
+    val authForm by authViewModel.formulario.collectAsStateWithLifecycle()
+
     fun abrirAba(destino: Any) =
         navController.navigate(destino) {
             popUpTo<FeedDestination>()
             launchSingleTop = true
         }
 
-    // Sem o feed na pilha (não deveria acontecer), refaz a escolha do grupo.
     fun voltarAoFeed() {
         if (!navController.popBackStack<FeedDestination>(inclusive = false)) {
             navController.navigate(GrupoDestination) { launchSingleTop = true }
         }
     }
 
+    fun abrirLogin() {
+        authViewModel.logout()
+        navController.navigate(AuthDestination) {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+
     NavHost(
         navController = navController,
-        startDestination = AuthDestination,
+        startDestination = if (session == null) AuthDestination else GrupoDestination,
     ) {
         composable<AuthDestination> {
+            LaunchedEffect(session) {
+                if (session != null) {
+                    navController.navigate(GrupoDestination) {
+                        popUpTo<AuthDestination> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
             AuthScreen(
                 state = authForm,
-                onModeChange = onAuthModeChange,
-                onIdentifierChange = onIdentifierChange,
-                onEmailChange = onEmailChange,
-                onUsernameChange = onUsernameChange,
-                onDisplayNameChange = onDisplayNameChange,
-                onPasswordChange = onPasswordChange,
-                onPasswordConfirmationChange = onPasswordConfirmationChange,
-                onSubmit = onSubmitAuth,
+                onModeChange = authViewModel::alterarModo,
+                onIdentifierChange = authViewModel::alterarIdentificador,
+                onEmailChange = authViewModel::alterarEmail,
+                onUsernameChange = authViewModel::alterarUsuario,
+                onDisplayNameChange = authViewModel::alterarNome,
+                onPasswordChange = authViewModel::alterarSenha,
+                onPasswordConfirmationChange = authViewModel::alterarConfirmacao,
+                onSubmit = authViewModel::enviar,
             )
         }
 
@@ -76,13 +84,7 @@ fun CapitularNavHost(
                         launchSingleTop = true
                     }
                 },
-                onSair = {
-                    onLogout()
-                    navController.navigate(AuthDestination) {
-                        popUpTo<GrupoDestination> { inclusive = true }
-                        launchSingleTop = true
-                    }
-                },
+                onSair = ::abrirLogin,
             )
         }
 
@@ -99,13 +101,7 @@ fun CapitularNavHost(
                     userName = session?.user?.displayName ?: "Leitor",
                     nomeDoGrupo = feed.grupoNome,
                     onAbrirGrupos = { abrirAba(GruposDestination(feed.grupoId)) },
-                    onLogout = {
-                        onLogout()
-                        navController.navigate(AuthDestination) {
-                            popUpTo<FeedDestination> { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
+                    onLogout = ::abrirLogin,
                     onNovoCheckInClick = { navController.navigate(CheckInDestination(feed.grupoId)) },
                     modifier = contentModifier,
                 )
@@ -114,6 +110,15 @@ fun CapitularNavHost(
 
         composable<RankingDestination> { entrada ->
             val ranking = entrada.toRoute<RankingDestination>()
+            val viewModel =
+                koinViewModel<RankingViewModel> {
+                    parametersOf(ranking.grupoId)
+                }
+            val estado by viewModel.estado.collectAsStateWithLifecycle()
+            val sessaoExpirada by viewModel.sessaoExpirada.collectAsStateWithLifecycle()
+            LaunchedEffect(sessaoExpirada) {
+                if (sessaoExpirada) abrirLogin()
+            }
             AdaptiveMainScaffold(
                 selectedDestination = MainDestination.RANKING,
                 onFeedClick = { voltarAoFeed() },
@@ -121,7 +126,8 @@ fun CapitularNavHost(
                 onGruposClick = { abrirAba(GruposDestination(ranking.grupoId)) },
             ) { contentModifier ->
                 RankingScreen(
-                    rankings = rankings,
+                    estado = estado,
+                    onTentarDeNovo = viewModel::tentarDeNovo,
                     modifier = contentModifier,
                 )
             }
@@ -161,10 +167,8 @@ fun CapitularNavHost(
         ) { entrada ->
             val checkIn = entrada.toRoute<CheckInDestination>()
             CheckInRota(
-                // Pelo deep link o grupo não vem; o ViewModel usa o último grupo aberto.
                 viewModel = koinViewModel { parametersOf(checkIn.grupoId) },
                 onVoltar = { navController.popBackStack() },
-                // Ao voltar, o feed recarrega sozinho e mostra a leitura nova.
                 onSalvo = { navController.popBackStack() },
             )
         }
