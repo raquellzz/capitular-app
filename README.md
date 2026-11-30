@@ -2,20 +2,59 @@
 
 Aplicativo Android de leitura social desenvolvido com Kotlin e Jetpack Compose.
 
-## Estrutura
+## Pré-requisitos
+
+- JDK 17
+- Android SDK 36 e Build Tools 36
+- Docker Desktop com Docker Compose
+- Bash
+- Os repositórios `capitular-app` e `capitular-backend` na mesma pasta
+
+## Arquitetura
 
 - `androidApp/src/main/kotlin/br/imd/ufrn`, em camadas:
   - `domain`: entidades, interfaces dos repositórios e falhas (`FalhaNoRepositorio`). Não importa Android, Compose, Ktor, DataStore nem Koin.
   - `data`: implementações dos repositórios: `remoto` (Ktor, DTOs, `chamadaDeRede`) e `local` (DataStore).
   - `presentation`: telas, componentes, tema, navegação, ViewModels e `EstadoDaTela`.
   - `di`: módulos do Koin (`dadosModule`, `feedModule`, `authModule`).
-  - `auth`: autenticação da Sprint 1, a ser dividida entre as camadas.
+  - `auth`: modelos e validação do formulário de autenticação.
 - Endereço do backend: `BuildConfig.API_BASE_URL`, padrão `http://10.0.2.2:8000` (emulador). Em aparelho físico: `./gradlew installDebug -Pcapitular.apiUrl=http://IP_DA_MAQUINA:8000`.
 - `androidApp/src/main/res`: manifestos e recursos Android.
 - `androidApp/src/test`: testes unitários locais e de interface (`CapitularUiTest.kt`).
 - `docs`: documentação do produto.
 
 O projeto é Android-only. Não possui targets, source sets ou módulos de iOS e desktop.
+
+O detalhamento das dependências e do fluxo de dados está em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Backend
+
+Na raiz do `capitular-backend`:
+
+```shell
+docker compose up --build -d
+curl http://localhost:8000/health/ready
+```
+
+A API fica em `http://localhost:8000`, o Swagger em `http://localhost:8000/docs` e o
+PostgreSQL em `localhost:5433`.
+
+Para encerrar sem apagar os dados:
+
+```shell
+docker compose down
+```
+
+## Endereço da API
+
+O endereço padrão é `http://10.0.2.2:8000`, que aponta do emulador para o computador.
+Para usar outro host:
+
+```shell
+./gradlew :androidApp:assembleDebug -Pcapitular.apiUrl=http://192.168.0.10:8000
+```
+
+Em aparelho físico, use o endereço IP do computador na mesma rede.
 
 ## Navegação e layout adaptativo
 
@@ -55,7 +94,7 @@ A suíte de testes de interface (`CapitularUiTest.kt`) valida os fluxos principa
 O workflow do GitHub Actions (`.github/workflows/ci.yml`) está configurado para:
 - Instalar dependências gráficas necessárias no ambiente Linux (`libgl1`, `libegl1`, `libfontconfig1`).
 - Executar os testes automatizados (`./gradlew :androidApp:testDebugUnitTest`).
-- Compilar o aplicativo (`./gradlew assembleDebug`).
+- Compilar o aplicativo (`./gradlew :androidApp:assembleDebug`).
 
 ## Executar tudo
 
@@ -80,4 +119,13 @@ da execução ficam em `.run`.
 
 ```shell
 ./gradlew :androidApp:testDebugUnitTest
+./gradlew :androidApp:assembleDebug
 ```
+
+O APK de debug é gerado em
+`androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
+
+## Entregáveis
+
+- [Vídeo de apresentação do MVP](https://drive.google.com/file/d/17V080nPkhYQYCTstLCTz57ZcQpRpJW-A/view?usp=sharing)
+- [Última release com APK](https://github.com/raquellzz/capitular-app/releases/latest)
