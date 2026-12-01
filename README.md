@@ -127,5 +127,5 @@ O APK de debug é gerado em
 
 ## Entregáveis
 
-- [Vídeo de apresentação do MVP](https://drive.google.com/file/d/17V080nPkhYQYCTstLCTz57ZcQpRpJW-A/view?usp=sharing)
+- [Vídeo de apresentação da Sprint 2](https://drive.google.com/drive/folders/13whbfyDPowIsWwMyRzTo1-TPtGV_wN5A?usp=sharing)
 - [Última release com APK](https://github.com/raquellzz/capitular-app/releases/latest)
