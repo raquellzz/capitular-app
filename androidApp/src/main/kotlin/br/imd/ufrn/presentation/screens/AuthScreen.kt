@@ -87,6 +87,7 @@ fun AuthScreen(
 
             Text(
                 text = if (state.mode == AuthMode.LOGIN) "Continue sua leitura" else "Crie sua conta",
+                color = MaterialTheme.colorScheme.onBackground,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -231,6 +232,7 @@ private fun BrandHeader() {
         Column {
             Text(
                 text = "CAPITULAR",
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.8.sp,
